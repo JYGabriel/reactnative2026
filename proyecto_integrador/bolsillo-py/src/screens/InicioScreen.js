@@ -16,6 +16,7 @@ import AppLayout from '../components/AppLayout';
 import { useFinance, TIPOS_PRODUCTO_CUENTA } from '../context/FinanceContext';
 import { ENTIDADES_PY } from '../data/entidadesPY';
 import EntidadLogo from '../components/EntidadLogo';
+import { useAuth } from '../context/AuthContext';
 
 const formatearGs = (monto) =>
   `Gs. ${Number(monto || 0).toLocaleString('es-PY')}`;
@@ -44,6 +45,7 @@ const construirDetalleTarjeta = (cuenta) => {
 
 export default function InicioScreen() {
   const finance = useFinance() || {};
+  const auth = useAuth();
   const cuentas = Array.isArray(finance.cuentas) ? finance.cuentas : [];
   const saldoTotal = Number(finance.saldoTotal || 0);
   const agregarCuenta =
@@ -182,8 +184,21 @@ export default function InicioScreen() {
     <AppLayout>
       {/* Encabezado y Saldo Total */}
       <View style={styles.header}>
-        <Text style={styles.appTitle}>Bolsillo PY</Text>
-        <Text style={styles.appSubtitle}>Tu dinero, más claro y bajo control.</Text>
+        <View style={styles.titleRow}>
+          <View>
+            <Text style={styles.appTitle}>Bolsillo PY</Text>
+            <Text style={styles.appSubtitle}>Tu dinero, más claro y bajo control.</Text>
+          </View>
+          {auth?.cerrarSesion && (
+            <Pressable
+              style={styles.logoutButton}
+              onPress={auth.cerrarSesion}
+              accessibilityLabel="Cerrar sesión"
+            >
+              <Ionicons name="log-out-outline" size={21} color="#748198" />
+            </Pressable>
+          )}
+        </View>
         <LinearGradient
           colors={['#287DE1', '#24B99A']}
           start={{ x: 0, y: 0 }}
@@ -394,6 +409,21 @@ export default function InicioScreen() {
 
 const styles = StyleSheet.create({
   header: { marginTop: 16, marginBottom: 24 },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  logoutButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E3EAF1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   appTitle: {
     fontSize: 28,
     fontWeight: '800',
