@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 export default function AppLayout({ children }) {
   return (
     <LinearGradient
-      colors={['#0F172A', '#1E293B', '#0F172A']}
+      colors={['#F7F9FC', '#EDF2F7', '#F7F9FC']}
       style={styles.gradient}
     >
       <SafeAreaView style={styles.container}>
@@ -22,6 +22,10 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    paddingHorizontal: 16,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 6,
   },
 });

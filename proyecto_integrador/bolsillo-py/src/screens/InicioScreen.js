@@ -11,6 +11,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import AppLayout from '../components/AppLayout';
 import { useFinance, TIPOS_PRODUCTO_CUENTA } from '../context/FinanceContext';
 import { ENTIDADES_PY } from '../data/entidadesPY';
@@ -162,7 +163,7 @@ export default function InicioScreen() {
     if (esCuentaEfectivo(item)) {
       return (
         <View style={styles.efectivoIconBox}>
-          <Ionicons name="cash-outline" size={24} color="#10B981" />
+          <Ionicons name="cash-outline" size={24} color="#20B883" />
         </View>
       );
     }
@@ -171,7 +172,7 @@ export default function InicioScreen() {
       <EntidadLogo
         logo={item.logo}
         nombre={item.nombre || ''}
-        color={item.color || '#334155'}
+        color={item.color || '#287DE1'}
         size={42}
       />
     );
@@ -182,17 +183,29 @@ export default function InicioScreen() {
       {/* Encabezado y Saldo Total */}
       <View style={styles.header}>
         <Text style={styles.appTitle}>Bolsillo PY</Text>
-        <View style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>Saldo Total</Text>
+        <Text style={styles.appSubtitle}>Tu dinero, más claro y bajo control.</Text>
+        <LinearGradient
+          colors={['#287DE1', '#24B99A']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.balanceCard}
+        >
+          <View style={styles.balanceHeader}>
+            <Text style={styles.balanceLabel}>Saldo total</Text>
+            <View style={styles.balanceIcon}>
+              <Ionicons name="wallet-outline" size={18} color="#FFFFFF" />
+            </View>
+          </View>
           <Text style={styles.balanceValue}>{formatearGs(saldoTotal)}</Text>
-        </View>
+          <Text style={styles.balanceHint}>En todas tus cuentas</Text>
+        </LinearGradient>
       </View>
 
       {/* Título de sección + Botón Agregar */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Mis Cuentas ({cuentas.length})</Text>
         <Pressable style={styles.addButton} onPress={() => setModalVisible(true)}>
-          <Ionicons name="add" size={18} color="#0F172A" />
+          <Ionicons name="add" size={18} color="#1D2D45" />
           <Text style={styles.addButtonText}>Agregar producto</Text>
         </Pressable>
       </View>
@@ -211,7 +224,7 @@ export default function InicioScreen() {
             <View
               style={[
                 styles.accountCard,
-                { borderLeftColor: item.color || (esEfectivo ? '#10B981' : '#38BDF8') },
+                { borderLeftColor: item.color || (esEfectivo ? '#20B883' : '#287DE1') },
               ]}
             >
               {renderAvatarCuenta(item)}
@@ -229,7 +242,7 @@ export default function InicioScreen() {
                 <Text style={styles.accountBalance}>{formatearGs(item.saldo)}</Text>
                 {!esEfectivo && (
                   <Pressable onPress={() => confirmarEliminar(item)} style={styles.deleteBtn}>
-                    <Ionicons name="trash-outline" size={18} color="#F87171" />
+                    <Ionicons name="trash-outline" size={18} color="#E8756F" />
                   </Pressable>
                 )}
               </View>
@@ -249,14 +262,14 @@ export default function InicioScreen() {
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>Nuevo Producto en Entidad</Text>
                 <Pressable onPress={() => setModalVisible(false)}>
-                  <Ionicons name="close" size={24} color="#94A3B8" />
+                  <Ionicons name="close" size={24} color="#748198" />
                 </Pressable>
               </View>
 
               <TextInput
                 style={styles.input}
                 placeholder="Buscar banco o financiera..."
-                placeholderTextColor="#64748B"
+                placeholderTextColor="#8693A5"
                 value={busqueda}
                 onChangeText={setBusqueda}
               />
@@ -275,14 +288,14 @@ export default function InicioScreen() {
                       <EntidadLogo
                         logo={entidad.logo}
                         nombre={entidad.nombre || ''}
-                        color={entidad.color || '#334155'}
+                        color={entidad.color || '#287DE1'}
                         size={36}
                       />
                       <View style={{ flex: 1, marginLeft: 10 }}>
                         <Text style={styles.entidadName}>{entidad.nombre || 'Entidad'}</Text>
                         <Text style={styles.entidadTipo}>{entidad.tipo || ''}</Text>
                       </View>
-                      {activa && <Ionicons name="checkmark-circle" size={20} color="#38BDF8" />}
+                      {activa && <Ionicons name="checkmark-circle" size={20} color="#287DE1" />}
                     </Pressable>
                   );
                 })}
@@ -318,7 +331,7 @@ export default function InicioScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Alias (ej: Ahorro viaje, Sueldo, Visa Gold)"
-                placeholderTextColor="#64748B"
+                placeholderTextColor="#8693A5"
                 value={alias}
                 onChangeText={setAlias}
               />
@@ -326,7 +339,7 @@ export default function InicioScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Saldo inicial en Gs. (ej: 500000)"
-                placeholderTextColor="#64748B"
+                placeholderTextColor="#8693A5"
                 keyboardType="numeric"
                 value={saldoInicial}
                 onChangeText={setSaldoInicial}
@@ -340,7 +353,7 @@ export default function InicioScreen() {
                   <TextInput
                     style={styles.input}
                     placeholder="Límite de crédito en Gs. (opcional, ej: 10000000)"
-                    placeholderTextColor="#64748B"
+                    placeholderTextColor="#8693A5"
                     keyboardType="numeric"
                     value={limiteCredito}
                     onChangeText={setLimiteCredito}
@@ -349,7 +362,7 @@ export default function InicioScreen() {
                     <TextInput
                       style={[styles.input, styles.halfInput, { marginBottom: 0 }]}
                       placeholder="Día cierre (1-31)"
-                      placeholderTextColor="#64748B"
+                      placeholderTextColor="#8693A5"
                       keyboardType="numeric"
                       maxLength={2}
                       value={diaCierre}
@@ -358,7 +371,7 @@ export default function InicioScreen() {
                     <TextInput
                       style={[styles.input, styles.halfInput, { marginBottom: 0 }]}
                       placeholder="Día venc. (1-31)"
-                      placeholderTextColor="#64748B"
+                      placeholderTextColor="#8693A5"
                       keyboardType="numeric"
                       maxLength={2}
                       value={diaVencimiento}
@@ -380,40 +393,78 @@ export default function InicioScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { marginTop: 10, marginBottom: 20 },
-  appTitle: { fontSize: 22, fontWeight: '700', color: '#F8FAFC', marginBottom: 12 },
-  balanceCard: {
-    backgroundColor: '#1E293B',
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#334155',
+  header: { marginTop: 16, marginBottom: 24 },
+  appTitle: {
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    color: '#1D2D45',
   },
-  balanceLabel: { color: '#94A3B8', fontSize: 14 },
-  balanceValue: { color: '#38BDF8', fontSize: 30, fontWeight: '800', marginTop: 4 },
+  appSubtitle: {
+    color: '#748198',
+    fontSize: 14,
+    marginTop: 4,
+    marginBottom: 20,
+  },
+  balanceCard: {
+    backgroundColor: '#287DE1',
+    borderRadius: 22,
+    padding: 21,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.24)',
+    shadowColor: '#287DE1',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 18,
+    elevation: 4,
+  },
+  balanceHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  balanceLabel: {
+    color: 'rgba(255, 255, 255, 0.86)',
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  balanceIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  balanceValue: { color: '#FFFFFF', fontSize: 31, fontWeight: '800', marginTop: 12 },
+  balanceHint: { color: 'rgba(255, 255, 255, 0.8)', fontSize: 12, marginTop: 5 },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
   },
-  sectionTitle: { color: '#E2E8F0', fontSize: 16, fontWeight: '600' },
+  sectionTitle: { color: '#34445B', fontSize: 16, fontWeight: '600' },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#287DE1',
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingVertical: 10,
+    borderRadius: 12,
     gap: 4,
   },
-  addButtonText: { color: '#0F172A', fontWeight: '700', fontSize: 13 },
+  addButtonText: { color: '#1D2D45', fontWeight: '700', fontSize: 13 },
   accountCard: {
-    backgroundColor: '#1E293B',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderLeftWidth: 5,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 15,
+    marginBottom: 11,
+    borderWidth: 1,
+    borderColor: '#E3EAF1',
+    borderLeftWidth: 4,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -421,17 +472,17 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 10.5,
-    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    backgroundColor: 'rgba(32, 184, 131, 0.10)',
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderColor: 'rgba(32, 184, 131, 0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  accountName: { color: '#F8FAFC', fontSize: 15, fontWeight: '600' },
-  accountMeta: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
-  cardExtraMeta: { color: '#38BDF8', fontSize: 11, fontWeight: '600', marginTop: 3 },
+  accountName: { color: '#1D2D45', fontSize: 15, fontWeight: '600' },
+  accountMeta: { color: '#748198', fontSize: 12, marginTop: 2 },
+  cardExtraMeta: { color: '#287DE1', fontSize: 11, fontWeight: '600', marginTop: 3 },
   accountRight: { alignItems: 'flex-end', gap: 6 },
-  accountBalance: { color: '#10B981', fontSize: 15, fontWeight: '700' },
+  accountBalance: { color: '#20B883', fontSize: 15, fontWeight: '700' },
   deleteBtn: { padding: 4 },
   modalOverlay: {
     flex: 1,
@@ -443,7 +494,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#F4F7FA',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
@@ -455,9 +506,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  modalTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '700' },
+  modalTitle: { color: '#1D2D45', fontSize: 18, fontWeight: '700' },
   fieldLabel: {
-    color: '#CBD5E1',
+    color: '#53647A',
     fontSize: 13,
     fontWeight: '600',
     marginBottom: 8,
@@ -472,42 +523,42 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
   },
   productChipActive: {
-    backgroundColor: '#38BDF8',
-    borderColor: '#38BDF8',
+    backgroundColor: '#287DE1',
+    borderColor: '#287DE1',
   },
   productChipText: {
-    color: '#CBD5E1',
+    color: '#53647A',
     fontSize: 12,
     fontWeight: '600',
   },
   productChipTextActive: {
-    color: '#0F172A',
+    color: '#1D2D45',
     fontWeight: '700',
   },
   input: {
-    backgroundColor: '#1E293B',
-    color: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
+    color: '#1D2D45',
     borderRadius: 10,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
   },
   creditFieldsBox: {
-    backgroundColor: 'rgba(56, 189, 248, 0.06)',
+    backgroundColor: 'rgba(114, 222, 200, 0.07)',
     borderRadius: 12,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.25)',
+    borderColor: 'rgba(114, 222, 200, 0.24)',
   },
   creditFieldsTitle: {
-    color: '#38BDF8',
+    color: '#287DE1',
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 8,
@@ -526,17 +577,17 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 10,
     marginBottom: 6,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#FFFFFF',
   },
-  entidadItemActive: { borderWidth: 1, borderColor: '#38BDF8' },
-  entidadName: { color: '#F8FAFC', fontSize: 14, fontWeight: '600' },
-  entidadTipo: { color: '#94A3B8', fontSize: 12 },
+  entidadItemActive: { borderWidth: 1, borderColor: '#287DE1' },
+  entidadName: { color: '#1D2D45', fontSize: 14, fontWeight: '600' },
+  entidadTipo: { color: '#748198', fontSize: 12 },
   saveButton: {
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#287DE1',
     padding: 14,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 4,
   },
-  saveButtonText: { color: '#0F172A', fontWeight: '700', fontSize: 16 },
+  saveButtonText: { color: '#1D2D45', fontWeight: '700', fontSize: 16 },
 });

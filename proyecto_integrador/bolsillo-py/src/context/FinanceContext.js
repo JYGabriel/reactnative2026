@@ -6,16 +6,36 @@ import React, {
   useMemo,
   useCallback,
 } from 'react';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Directory, File, Paths } from 'expo-file-system';
 import { ENTIDADES_PY } from '../data/entidadesPY';
 import { consultarAsesoriaCDA, sincronizarEstadoFinanciero } from '../services/api';
-
-
 
 const STORAGE_KEYS = {
   CUENTAS: '@bolsillo_py:cuentas_v1',
   MOVIMIENTOS: '@bolsillo_py:movimientos_v1',
   CATEGORIAS_CUSTOM: '@bolsillo_py:categorias_personalizadas_v1',
+};
+
+const eliminarArchivoComprobante = (uri) => {
+  if (!uri || Platform.OS === 'web') return;
+
+  try {
+    const directorio = new Directory(Paths.document, 'comprobantes');
+    if (!uri.startsWith(`${directorio.uri}/`)) return;
+
+    const archivo = new File(uri);
+    if (archivo.exists) archivo.delete();
+  } catch (error) {
+    console.warn('Error eliminando comprobante local:', error);
+  }
+};
+
+const movimientoParaBackend = (movimiento) => {
+  const copia = { ...movimiento };
+  delete copia.comprobanteUri;
+  return copia;
 };
 
 export const TIPOS_PRODUCTO_CUENTA = [
@@ -57,7 +77,7 @@ const CUENTA_EFECTIVO_INICIAL = {
   tipo: 'Efectivo',
   productoTipo: 'efectivo',
   alias: 'Billetera',
-  color: '#10B981',
+  color: '#20B883',
   logo: null,
   saldo: 0,
   limiteCredito: null,
@@ -241,7 +261,7 @@ const normalizarCuentas = (rawCuentas) => {
         tipo: tipoDisplay,
         productoTipo,
         alias: String(c.alias || '').trim() || aliasDefault,
-        color: c.color || (esEfectivo ? '#10B981' : '#38BDF8'),
+        color: c.color || (esEfectivo ? '#20B883' : '#287DE1'),
         logo: esEfectivo ? null : resolverLogoEntidad(c),
         saldo: Number(c.saldo) || 0,
         limiteCredito: esTarjeta ? normalizarLimiteCredito(c.limiteCredito) : null,
@@ -267,6 +287,8 @@ const normalizarMovimientos = (rawMovimientos) => {
       cuentaId: m.cuentaId || 'efectivo',
       cuentaNombre: m.cuentaNombre || 'Efectivo',
       fecha: m.fecha || new Date().toISOString(),
+      comprobanteUri:
+        typeof m.comprobanteUri === 'string' ? m.comprobanteUri : null,
     }));
 };
 
@@ -446,7 +468,7 @@ export function FinanceProvider({ children }) {
     [categoriasCustom.ingreso]
   );
 
-  const agregarCuenta = ({
+  const agregarCuenta = useCallback(({
     entidad,
     productoTipo = 'caja_ahorro',
     tipoProducto,
@@ -479,7 +501,7 @@ export function FinanceProvider({ children }) {
       tipo: opcionProd.label,
       productoTipo: opcionProd.key,
       alias: aliasLimpio,
-      color: entidad.color || '#38BDF8',
+      color: entidad.color || '#287DE1',
       logo: entidad.logo || null,
       saldo: saldoNumerico,
       limiteCredito: esTarjeta ? normalizarLimiteCredito(limiteCredito) : null,
@@ -488,21 +510,22 @@ export function FinanceProvider({ children }) {
     };
 
     setCuentas((prev) => [...normalizarCuentas(prev), nuevaCuenta]);
-  };
+  }, []);
 
-  const eliminarCuenta = (cuentaId) => {
+  const eliminarCuenta = useCallback((cuentaId) => {
     if (!cuentaId || cuentaId === 'efectivo') return;
     setCuentas((prev) =>
       normalizarCuentas(prev).filter((c) => c.id !== cuentaId)
     );
-  };
+  }, []);
 
-  const agregarMovimiento = ({
+  const agregarMovimiento = useCallback(({
     tipo = 'gasto',
     monto = 0,
     categoria = 'Otros',
     descripcion = '',
     cuentaId = 'efectivo',
+    comprobanteUri = null,
   }) => {
     const montoNumerico = Number(String(monto ?? '0').replace(/\D/g, '')) || 0;
     if (montoNumerico <= 0) return;
@@ -522,6 +545,10 @@ export function FinanceProvider({ children }) {
       cuentaId: cuentaDestino.id,
       cuentaNombre: cuentaDestino.nombre,
       fecha: new Date().toISOString(),
+      comprobanteUri:
+        tipoNormalizado === 'gasto' && typeof comprobanteUri === 'string'
+          ? comprobanteUri
+          : null,
     };
 
     setMovimientos((prev) => [nuevoMovimiento, ...normalizarMovimientos(prev)]);
@@ -537,13 +564,15 @@ export function FinanceProvider({ children }) {
         };
       })
     );
-  };
+  }, [cuentas]);
 
-  const eliminarMovimiento = (movimientoId) => {
+  const eliminarMovimiento = useCallback((movimientoId) => {
     if (!movimientoId) return;
 
     const objetivo = movimientos.find((m) => m.id === movimientoId);
     if (!objetivo) return;
+
+    eliminarArchivoComprobante(objetivo.comprobanteUri);
 
     setMovimientos((prev) =>
       normalizarMovimientos(prev).filter((m) => m.id !== movimientoId)
@@ -562,9 +591,13 @@ export function FinanceProvider({ children }) {
         };
       })
     );
-  };
+  }, [movimientos]);
 
-  const limpiarTodo = async () => {
+  const limpiarTodo = useCallback(async () => {
+    movimientos.forEach((movimiento) =>
+      eliminarArchivoComprobante(movimiento.comprobanteUri)
+    );
+
     try {
       await Promise.all([
         AsyncStorage.removeItem(STORAGE_KEYS.CUENTAS),
@@ -579,7 +612,7 @@ export function FinanceProvider({ children }) {
     setCategoriasCustom(CATEGORIAS_CUSTOM_INICIALES);
     setAsesoriaCDA(null);
     setErrorAsesoria(null);
-  };
+  }, [movimientos]);
 
   const { saldoTotal, totalIngresos, totalGastos } = useMemo(() => {
     const totalSaldo = cuentas.reduce(
@@ -618,7 +651,7 @@ export function FinanceProvider({ children }) {
         totalIngresos,
         totalGastos,
         cuentas: cuentasSinLogo,
-        movimientos,
+        movimientos: movimientos.map(movimientoParaBackend),
       });
 
       setAsesoriaCDA(respuesta);
@@ -639,7 +672,7 @@ export function FinanceProvider({ children }) {
       totalIngresos,
       totalGastos,
       cuentas: cuentasSinLogo,
-      movimientos,
+      movimientos: movimientos.map(movimientoParaBackend),
     });
   }, [cuentas, movimientos, saldoTotal, totalIngresos, totalGastos]);
 
@@ -678,10 +711,15 @@ export function FinanceProvider({ children }) {
       asesoriaCDA,
       cargandoAsesoria,
       errorAsesoria,
+      agregarCuenta,
+      eliminarCuenta,
+      agregarMovimiento,
+      eliminarMovimiento,
       agregarCategoria,
       eliminarCategoria,
       solicitarAsesoriaCDA,
       sincronizarConBackend,
+      limpiarTodo,
     ]
   );
 

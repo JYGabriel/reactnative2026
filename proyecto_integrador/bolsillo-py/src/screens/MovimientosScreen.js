@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  Alert,
+  Image,
+  Modal,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AppLayout from '../components/AppLayout';
 import { useFinance } from '../context/FinanceContext';
@@ -37,6 +46,7 @@ export default function MovimientosScreen() {
       : () => {};
 
   const [filtro, setFiltro] = useState('todos'); // 'todos' | 'gasto' | 'ingreso'
+  const [comprobanteVisible, setComprobanteVisible] = useState(null);
 
   const obtenerCuenta = (movimiento) => {
     const mov = movimiento && typeof movimiento === 'object' ? movimiento : {};
@@ -57,7 +67,7 @@ export default function MovimientosScreen() {
     return {
       id: esEfectivoFallback ? 'efectivo' : mov.cuentaId || null,
       nombre: nombreFallback,
-      color: esEfectivoFallback ? '#10B981' : '#334155',
+      color: esEfectivoFallback ? '#20B883' : '#287DE1',
       logo: null,
     };
   };
@@ -92,7 +102,7 @@ export default function MovimientosScreen() {
     if (esCuentaEfectivo(cuenta)) {
       return (
         <View style={styles.efectivoIconBox}>
-          <Ionicons name="cash-outline" size={22} color="#10B981" />
+          <Ionicons name="cash-outline" size={22} color="#20B883" />
         </View>
       );
     }
@@ -101,7 +111,7 @@ export default function MovimientosScreen() {
       <EntidadLogo
         logo={cuenta.logo}
         nombre={cuenta.nombre || ''}
-        color={cuenta.color || '#334155'}
+        color={cuenta.color || '#287DE1'}
         size={42}
       />
     );
@@ -140,7 +150,7 @@ export default function MovimientosScreen() {
         contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
-            <Ionicons name="receipt-outline" size={44} color="#475569" />
+            <Ionicons name="receipt-outline" size={44} color="#8793A4" />
             <Text style={styles.emptyText}>Todavía no hay movimientos registrados.</Text>
           </View>
         }
@@ -157,13 +167,13 @@ export default function MovimientosScreen() {
                 <View
                   style={[
                     styles.typeBadge,
-                    { backgroundColor: esIngreso ? '#10B981' : '#F87171' },
+                    { backgroundColor: esIngreso ? '#20B883' : '#E8756F' },
                   ]}
                 >
                   <Ionicons
                     name={esIngreso ? 'arrow-up' : 'arrow-down'}
                     size={10}
-                    color="#0F172A"
+                    color="#1D2D45"
                   />
                 </View>
               </View>
@@ -177,50 +187,86 @@ export default function MovimientosScreen() {
               </View>
 
               <View style={styles.rightColumn}>
-                <Text style={[styles.amount, { color: esIngreso ? '#10B981' : '#F87171' }]}>
+                <Text style={[styles.amount, { color: esIngreso ? '#20B883' : '#E8756F' }]}>
                   {esIngreso ? '+' : '-'} {formatearGs(item.monto)}
                 </Text>
+                {item.comprobanteUri ? (
+                  <Pressable
+                    onPress={() => setComprobanteVisible(item.comprobanteUri)}
+                    accessibilityLabel="Ver comprobante"
+                  >
+                    <Image
+                      source={{ uri: item.comprobanteUri }}
+                      style={styles.receiptThumbnail}
+                    />
+                  </Pressable>
+                ) : null}
                 <Pressable
                   onPress={() => confirmarEliminarMovimiento(item)}
                   style={styles.deleteBtn}
                   hitSlop={8}
                 >
-                  <Ionicons name="trash-outline" size={17} color="#F87171" />
+                  <Ionicons name="trash-outline" size={17} color="#E8756F" />
                 </Pressable>
               </View>
             </View>
           );
         }}
       />
+      <Modal
+        visible={Boolean(comprobanteVisible)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setComprobanteVisible(null)}
+      >
+        <View style={styles.receiptModal}>
+          <Pressable
+            onPress={() => setComprobanteVisible(null)}
+            style={styles.receiptModalClose}
+            accessibilityLabel="Cerrar comprobante"
+          >
+            <Ionicons name="close" size={28} color="#FFFFFF" />
+          </Pressable>
+          {comprobanteVisible ? (
+            <Image
+              source={{ uri: comprobanteVisible }}
+              style={styles.receiptFullImage}
+              resizeMode="contain"
+            />
+          ) : null}
+        </View>
+      </Modal>
     </AppLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700', color: '#F8FAFC', marginTop: 10, marginBottom: 14 },
-  filterRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
+  title: { fontSize: 26, fontWeight: '800', color: '#1D2D45', marginTop: 16, marginBottom: 18 },
+  filterRow: { flexDirection: 'row', gap: 10, marginBottom: 18 },
   filterBtn: {
     flex: 1,
-    paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: '#1E293B',
+    paddingVertical: 11,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
   },
-  filterBtnActive: { backgroundColor: '#38BDF8', borderColor: '#38BDF8' },
-  filterText: { color: '#94A3B8', fontWeight: '600', fontSize: 13 },
-  filterTextActive: { color: '#0F172A' },
+  filterBtnActive: { backgroundColor: '#287DE1', borderColor: '#287DE1' },
+  filterText: { color: '#748198', fontWeight: '600', fontSize: 13 },
+  filterTextActive: { color: '#1D2D45' },
   emptyBox: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 60 },
-  emptyText: { color: '#64748B', fontSize: 15 },
+  emptyText: { color: '#8693A5', fontSize: 15 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 17,
+    padding: 14,
+    marginBottom: 11,
     gap: 12,
+    borderWidth: 1,
+    borderColor: '#E3EAF1',
   },
   logoWrapper: {
     position: 'relative',
@@ -229,9 +275,9 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 10.5,
-    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    backgroundColor: 'rgba(32, 184, 131, 0.10)',
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderColor: 'rgba(32, 184, 131, 0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -245,12 +291,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#1E293B',
+    borderColor: '#FFFFFF',
   },
-  desc: { color: '#F8FAFC', fontSize: 15, fontWeight: '600' },
-  meta: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
-  date: { color: '#64748B', fontSize: 11, marginTop: 2 },
+  desc: { color: '#1D2D45', fontSize: 15, fontWeight: '600' },
+  meta: { color: '#748198', fontSize: 12, marginTop: 2 },
+  date: { color: '#8693A5', fontSize: 11, marginTop: 2 },
   rightColumn: { alignItems: 'flex-end', gap: 6 },
   amount: { fontSize: 14, fontWeight: '700' },
   deleteBtn: { padding: 4 },
+  receiptThumbnail: { width: 42, height: 42, borderRadius: 10 },
+  receiptModal: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.94)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  receiptModalClose: {
+    alignSelf: 'flex-end',
+    padding: 8,
+  },
+  receiptFullImage: { width: '100%', flex: 1 },
 });

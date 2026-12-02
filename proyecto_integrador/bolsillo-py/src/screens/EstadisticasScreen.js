@@ -14,13 +14,13 @@ import { useFinance } from '../context/FinanceContext';
 import EntidadLogo from '../components/EntidadLogo';
 
 const COLORES_CATEGORIA = [
-  '#38BDF8',
-  '#10B981',
-  '#F59E0B',
-  '#F87171',
-  '#A78BFA',
-  '#FB7185',
-  '#2DD4BF',
+  '#287DE1',
+  '#20B883',
+  '#E0AE4D',
+  '#E8756F',
+  '#8C7AD6',
+  '#D77F93',
+  '#2BB9A8',
 ];
 
 const formatearGs = (monto) =>
@@ -87,8 +87,6 @@ function GraficoCircularCategorias({ categorias, total }) {
   const circumference = 2 * Math.PI * radius;
   const center = size / 2;
 
-  let acumulado = 0;
-
   return (
     <View style={styles.chartBox}>
       <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
@@ -98,7 +96,7 @@ function GraficoCircularCategorias({ categorias, total }) {
               cx={center}
               cy={center}
               r={radius}
-              stroke="#0F172A"
+              stroke="#E7EDF3"
               strokeWidth={strokeWidth}
               fill="none"
             />
@@ -106,9 +104,15 @@ function GraficoCircularCategorias({ categorias, total }) {
               const valor = Number(monto) || 0;
               const fraccion = total > 0 ? valor / total : 0;
               const dashLength = fraccion * circumference;
-              const dashOffset = -(acumulado * circumference);
+              const fraccionPrevia =
+                total > 0
+                  ? categorias
+                      .slice(0, index)
+                      .reduce((suma, [, montoPrevio]) => suma + (Number(montoPrevio) || 0), 0) /
+                    total
+                  : 0;
+              const dashOffset = -(fraccionPrevia * circumference);
               const color = COLORES_CATEGORIA[index % COLORES_CATEGORIA.length];
-              acumulado += fraccion;
 
               if (dashLength <= 0) return null;
 
@@ -185,7 +189,7 @@ export default function EstadisticasScreen() {
     if (esCuentaEfectivo(cuenta)) {
       return (
         <View style={styles.efectivoIconBox}>
-          <Ionicons name="cash-outline" size={20} color="#10B981" />
+          <Ionicons name="cash-outline" size={20} color="#20B883" />
         </View>
       );
     }
@@ -194,7 +198,7 @@ export default function EstadisticasScreen() {
       <EntidadLogo
         logo={cuenta.logo}
         nombre={cuenta.nombre || ''}
-        color={cuenta.color || '#334155'}
+        color={cuenta.color || '#287DE1'}
         size={36}
       />
     );
@@ -209,7 +213,7 @@ export default function EstadisticasScreen() {
         <View style={styles.cdaCard}>
           <View style={styles.cdaHeader}>
             <View style={styles.cdaIconBadge}>
-              <Ionicons name="sparkles" size={18} color="#38BDF8" />
+              <Ionicons name="sparkles" size={18} color="#287DE1" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.cdaTitle}>{tituloCDA}</Text>
@@ -223,10 +227,10 @@ export default function EstadisticasScreen() {
               disabled={cargandoAsesoria}
             >
               {cargandoAsesoria ? (
-                <ActivityIndicator size="small" color="#0F172A" />
+                <ActivityIndicator size="small" color="#1D2D45" />
               ) : (
                 <>
-                  <Ionicons name="refresh-outline" size={15} color="#0F172A" />
+                  <Ionicons name="refresh-outline" size={15} color="#1D2D45" />
                   <Text style={styles.cdaBtnText}>
                     {asesoriaCDA ? 'Actualizar' : 'Consultar'}
                   </Text>
@@ -237,14 +241,14 @@ export default function EstadisticasScreen() {
 
           {cargandoAsesoria ? (
             <View style={styles.cdaLoadingRow}>
-              <ActivityIndicator size="small" color="#38BDF8" />
+              <ActivityIndicator size="small" color="#287DE1" />
               <Text style={styles.cdaHelperText}>
                 Consultando motor de asesoría CDA...
               </Text>
             </View>
           ) : errorAsesoria ? (
             <View style={styles.cdaErrorBox}>
-              <Ionicons name="warning-outline" size={18} color="#F87171" />
+              <Ionicons name="warning-outline" size={18} color="#E8756F" />
               <Text style={styles.cdaErrorText}>{errorAsesoria}</Text>
             </View>
           ) : asesoriaCDA ? (
@@ -259,7 +263,7 @@ export default function EstadisticasScreen() {
                       <Ionicons
                         name="checkmark-circle-outline"
                         size={16}
-                        color="#10B981"
+                        color="#20B883"
                         style={{ marginTop: 2 }}
                       />
                       <Text style={styles.cdaBulletText}>{punto}</Text>
@@ -274,7 +278,7 @@ export default function EstadisticasScreen() {
             </View>
           ) : (
             <Text style={styles.cdaHelperText}>
-              Tocá "Consultar" para enviar tus saldos, ingresos y gastos al motor CDA y recibir recomendaciones.
+              Tocá Consultar para enviar tus saldos, ingresos y gastos al motor CDA y recibir recomendaciones.
             </Text>
           )}
         </View>
@@ -283,20 +287,20 @@ export default function EstadisticasScreen() {
         <View style={styles.summaryRow}>
           <View style={styles.summaryCard}>
             <View style={styles.summaryHeader}>
-              <Ionicons name="arrow-up-circle" size={18} color="#10B981" />
+              <Ionicons name="arrow-up-circle" size={18} color="#20B883" />
               <Text style={styles.summaryLabel}>Ingresos</Text>
             </View>
-            <Text style={[styles.summaryValue, { color: '#10B981' }]}>
+            <Text style={[styles.summaryValue, { color: '#20B883' }]}>
               {formatearGs(totalIngresos)}
             </Text>
           </View>
 
           <View style={styles.summaryCard}>
             <View style={styles.summaryHeader}>
-              <Ionicons name="arrow-down-circle" size={18} color="#F87171" />
+              <Ionicons name="arrow-down-circle" size={18} color="#E8756F" />
               <Text style={styles.summaryLabel}>Gastos</Text>
             </View>
-            <Text style={[styles.summaryValue, { color: '#F87171' }]}>
+            <Text style={[styles.summaryValue, { color: '#E8756F' }]}>
               {formatearGs(totalGastos)}
             </Text>
           </View>
@@ -308,7 +312,7 @@ export default function EstadisticasScreen() {
           <Text
             style={[
               styles.balanceValue,
-              { color: balance >= 0 ? '#38BDF8' : '#F87171' },
+              { color: balance >= 0 ? '#287DE1' : '#E8756F' },
             ]}
           >
             {balance >= 0 ? '+' : ''} {formatearGs(balance)}
@@ -326,7 +330,7 @@ export default function EstadisticasScreen() {
                 ? Math.round((saldo / totalPositivoCuentas) * 100)
                 : 0;
             const esEfectivo = esCuentaEfectivo(cuenta);
-            const colorBarra = cuenta.color || (esEfectivo ? '#10B981' : '#38BDF8');
+            const colorBarra = cuenta.color || (esEfectivo ? '#20B883' : '#287DE1');
 
             return (
               <View key={String(cuenta.id || `cuenta-${index}`)} style={styles.accountRow}>
@@ -365,7 +369,7 @@ export default function EstadisticasScreen() {
 
         {categoriasOrdenadas.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Ionicons name="pie-chart-outline" size={42} color="#475569" />
+            <Ionicons name="pie-chart-outline" size={42} color="#8793A4" />
             <Text style={styles.emptyText}>
               Registrá algunos gastos para ver tu desglose por categoría.
             </Text>
@@ -407,14 +411,14 @@ export default function EstadisticasScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700', color: '#F8FAFC', marginTop: 10, marginBottom: 16 },
+  title: { fontSize: 26, fontWeight: '800', color: '#1D2D45', marginTop: 16, marginBottom: 20 },
   cdaCard: {
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#38BDF855',
+    borderColor: '#DCEBFF',
     gap: 10,
   },
   cdaHeader: {
@@ -426,86 +430,86 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: 'rgba(56, 189, 248, 0.14)',
+    backgroundColor: 'rgba(40, 125, 225, 0.10)',
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.35)',
+    borderColor: 'rgba(40, 125, 225, 0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  cdaTitle: { color: '#F8FAFC', fontSize: 15, fontWeight: '700' },
-  cdaSubtitle: { color: '#94A3B8', fontSize: 11, marginTop: 1 },
+  cdaTitle: { color: '#1D2D45', fontSize: 15, fontWeight: '700' },
+  cdaSubtitle: { color: '#748198', fontSize: 11, marginTop: 1 },
   cdaBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#287DE1',
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 9,
+    borderRadius: 11,
   },
   cdaBtnDisabled: { opacity: 0.65 },
-  cdaBtnText: { color: '#0F172A', fontSize: 12, fontWeight: '700' },
+  cdaBtnText: { color: '#1D2D45', fontSize: 12, fontWeight: '700' },
   cdaLoadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingVertical: 4,
   },
-  cdaHelperText: { color: '#94A3B8', fontSize: 13, lineHeight: 18 },
+  cdaHelperText: { color: '#748198', fontSize: 13, lineHeight: 18 },
   cdaErrorBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(248, 113, 113, 0.12)',
+    backgroundColor: 'rgba(232, 117, 111, 0.10)',
     borderRadius: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'rgba(248, 113, 113, 0.3)',
+    borderColor: 'rgba(232, 117, 111, 0.22)',
   },
-  cdaErrorText: { color: '#FCA5A5', fontSize: 12, flex: 1, lineHeight: 17 },
+  cdaErrorText: { color: '#B84C47', fontSize: 12, flex: 1, lineHeight: 17 },
   cdaBody: { gap: 8 },
-  cdaSummary: { color: '#E2E8F0', fontSize: 13, lineHeight: 19 },
+  cdaSummary: { color: '#34445B', fontSize: 13, lineHeight: 19 },
   cdaBullets: { gap: 6 },
   cdaBulletItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
-  cdaBulletText: { color: '#CBD5E1', fontSize: 13, lineHeight: 18, flex: 1 },
+  cdaBulletText: { color: '#53647A', fontSize: 13, lineHeight: 18, flex: 1 },
   summaryRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   summaryCard: {
     flex: 1,
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
-    padding: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 15,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
   },
   summaryHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  summaryLabel: { color: '#94A3B8', fontSize: 13, fontWeight: '600' },
+  summaryLabel: { color: '#748198', fontSize: 13, fontWeight: '600' },
   summaryValue: { fontSize: 16, fontWeight: '700' },
   balanceCard: {
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 22,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 17,
+    padding: 18,
+    marginBottom: 24,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
   },
-  balanceLabel: { color: '#94A3B8', fontSize: 13 },
+  balanceLabel: { color: '#748198', fontSize: 13 },
   balanceValue: { fontSize: 24, fontWeight: '800', marginTop: 4 },
-  sectionTitle: { color: '#E2E8F0', fontSize: 16, fontWeight: '600', marginBottom: 12 },
+  sectionTitle: { color: '#34445B', fontSize: 16, fontWeight: '600', marginBottom: 12 },
   emptyBox: {
-    backgroundColor: '#1E293B',
+    backgroundColor: '#FFFFFF',
     borderRadius: 14,
     padding: 30,
     alignItems: 'center',
     gap: 10,
   },
-  emptyText: { color: '#64748B', fontSize: 14, textAlign: 'center' },
+  emptyText: { color: '#8693A5', fontSize: 14, textAlign: 'center' },
   categoriesCard: {
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
-    padding: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 17,
     gap: 14,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
   },
   accountRow: { gap: 8 },
   accountHeader: { flexDirection: 'row', alignItems: 'center' },
@@ -513,26 +517,26 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 9,
-    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    backgroundColor: 'rgba(32, 184, 131, 0.10)',
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderColor: 'rgba(32, 184, 131, 0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  accountAlias: { color: '#94A3B8', fontSize: 12, marginTop: 1 },
-  accountBalance: { color: '#F8FAFC', fontSize: 14, fontWeight: '700' },
-  accountPercent: { color: '#94A3B8', fontSize: 11, marginTop: 1 },
-  catName: { color: '#F8FAFC', fontSize: 14, fontWeight: '600' },
-  catAmount: { color: '#CBD5E1', fontSize: 13, fontWeight: '600' },
+  accountAlias: { color: '#748198', fontSize: 12, marginTop: 1 },
+  accountBalance: { color: '#1D2D45', fontSize: 14, fontWeight: '700' },
+  accountPercent: { color: '#748198', fontSize: 11, marginTop: 1 },
+  catName: { color: '#1D2D45', fontSize: 14, fontWeight: '600' },
+  catAmount: { color: '#53647A', fontSize: 13, fontWeight: '600' },
   barBackground: {
     height: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#F4F7FA',
     borderRadius: 6,
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#287DE1',
     borderRadius: 6,
   },
   chartBox: {
@@ -547,12 +551,12 @@ const styles = StyleSheet.create({
     maxWidth: 96,
   },
   chartCenterSub: {
-    color: '#94A3B8',
+    color: '#748198',
     fontSize: 10,
     fontWeight: '600',
   },
   chartCenterTotal: {
-    color: '#F8FAFC',
+    color: '#1D2D45',
     fontSize: 12,
     fontWeight: '800',
     marginTop: 2,

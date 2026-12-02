@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 
-export default function EntidadLogo({ logo, nombre = '', color = '#334155', size = 40 }) {
+export default function EntidadLogo({ logo, nombre = '', color = '#287DE1', size = 40 }) {
   // Si hay imagen local (require) o URL
   if (logo) {
     const source = typeof logo === 'string' ? { uri: logo } : logo;

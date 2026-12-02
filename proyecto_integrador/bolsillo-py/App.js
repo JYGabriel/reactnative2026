@@ -8,12 +8,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <FinanceProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <AppNavigator />
       </FinanceProvider>
     </SafeAreaProvider>
   );
 }
-
-
-

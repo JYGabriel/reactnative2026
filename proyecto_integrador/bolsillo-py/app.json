@@ -6,6 +6,16 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Bolsillo PY necesita acceso a la cámara para fotografiar comprobantes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-font"
+    ],
     "ios": {
       "supportsTablet": true
     },
@@ -22,5 +32,3 @@
     }
   }
 }
-
-

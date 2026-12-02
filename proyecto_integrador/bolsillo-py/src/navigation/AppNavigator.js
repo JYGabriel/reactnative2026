@@ -16,11 +16,21 @@ export default function AppNavigator() {
         screenOptions={({ route }) => ({
           headerShown: false,
           tabBarStyle: {
-            backgroundColor: '#0F172A',
-            borderTopColor: '#1E293B',
+            backgroundColor: '#FFFFFF',
+            borderTopColor: '#E3EAF1',
+            borderTopWidth: 1,
+            height: 70,
+            paddingTop: 8,
+            paddingBottom: 7,
+            elevation: 12,
           },
-          tabBarActiveTintColor: '#38BDF8',
-          tabBarInactiveTintColor: '#64748B',
+          tabBarActiveTintColor: '#287DE1',
+          tabBarInactiveTintColor: '#8693A5',
+          tabBarLabelStyle: {
+            fontSize: 11,
+            fontWeight: '600',
+            marginTop: 2,
+          },
           tabBarIcon: ({ color, size }) => {
             const iconos = {
               Inicio: 'wallet-outline',

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,8 +7,14 @@ import {
   Pressable,
   ScrollView,
   Alert,
+  Image,
+  Modal,
+  Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Directory, File, Paths } from 'expo-file-system';
 import AppLayout from '../components/AppLayout';
 import EntidadLogo from '../components/EntidadLogo';
 import { useFinance } from '../context/FinanceContext';
@@ -39,6 +45,8 @@ const BASE_INGRESO = [
   'Otros',
 ];
 
+const CUENTAS_VACIAS = [];
+
 const esCuentaEfectivo = (cuenta) => {
   if (!cuenta || typeof cuenta !== 'object') return false;
   const id = String(cuenta.id || '').trim().toLowerCase();
@@ -53,7 +61,7 @@ const limpiarNombre = (texto) =>
 
 export default function AgregarScreen({ navigation }) {
   const finance = useFinance() || {};
-  const cuentas = Array.isArray(finance.cuentas) ? finance.cuentas : [];
+  const cuentas = Array.isArray(finance.cuentas) ? finance.cuentas : CUENTAS_VACIAS;
   const agregarMovimiento =
     typeof finance.agregarMovimiento === 'function' ? finance.agregarMovimiento : () => {};
   const agregarCategoriaCtx =
@@ -71,12 +79,13 @@ export default function AgregarScreen({ navigation }) {
   const [customIngreso, setCustomIngreso] = useState([]);
   const [mostrarCrearCategoria, setMostrarCrearCategoria] = useState(false);
   const [nuevaCategoriaNombre, setNuevaCategoriaNombre] = useState('');
-
-  useEffect(() => {
-    if (!cuentaId && cuentas.length > 0) {
-      setCuentaId(cuentas[0].id);
-    }
-  }, [cuentas, cuentaId]);
+  const [comprobanteUri, setComprobanteUri] = useState(null);
+  const [camaraVisible, setCamaraVisible] = useState(false);
+  const [camaraLista, setCamaraLista] = useState(false);
+  const [capturando, setCapturando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const camaraRef = useRef(null);
+  const [permisoCamara, solicitarPermisoCamara] = useCameraPermissions();
 
   const categorias = useMemo(() => {
     const base = tipo === 'gasto' ? BASE_GASTO : BASE_INGRESO;
@@ -109,6 +118,7 @@ export default function AgregarScreen({ navigation }) {
 
   const cambiarTipo = (nuevoTipo) => {
     setTipo(nuevoTipo);
+    if (nuevoTipo === 'ingreso') setComprobanteUri(null);
     setMostrarCrearCategoria(false);
     setNuevaCategoriaNombre('');
     const base = nuevoTipo === 'gasto' ? BASE_GASTO : BASE_INGRESO;
@@ -197,7 +207,58 @@ export default function AgregarScreen({ navigation }) {
     );
   };
 
-  const handleGuardar = () => {
+  const abrirCamara = async () => {
+    if (Platform.OS === 'web') {
+      Alert.alert(
+        'Función móvil',
+        'La captura de comprobantes está disponible en Android e iOS.'
+      );
+      return;
+    }
+
+    try {
+      if (!permisoCamara?.granted) {
+        const resultado = await solicitarPermisoCamara();
+        if (!resultado.granted) {
+          Alert.alert(
+            'Permiso necesario',
+            'Autoriza el acceso a la cámara para fotografiar un comprobante.'
+          );
+          return;
+        }
+      }
+    } catch (error) {
+      Alert.alert(
+        'No se pudo solicitar el permiso',
+        error?.message || 'Revisa los permisos de cámara en la configuración.'
+      );
+      return;
+    }
+
+    setCamaraLista(false);
+    setCamaraVisible(true);
+  };
+
+  const tomarFoto = async () => {
+    if (!camaraRef.current || !camaraLista || capturando) return;
+
+    setCapturando(true);
+    try {
+      const foto = await camaraRef.current.takePictureAsync({ quality: 0.65 });
+      if (!foto?.uri) throw new Error('La cámara no devolvió una imagen.');
+      setComprobanteUri(foto.uri);
+      setCamaraVisible(false);
+    } catch (error) {
+      Alert.alert(
+        'No se pudo tomar la foto',
+        error?.message || 'Inténtalo nuevamente.'
+      );
+    } finally {
+      setCapturando(false);
+    }
+  };
+
+  const handleGuardar = async () => {
     const montoNumerico = Number(String(monto || '').replace(/\D/g, ''));
 
     if (!montoNumerico || montoNumerico <= 0) {
@@ -210,22 +271,47 @@ export default function AgregarScreen({ navigation }) {
       return;
     }
 
-    agregarMovimiento({
-      tipo,
-      monto: montoNumerico,
-      descripcion: descripcion.trim(),
-      categoria: categoria || 'Otros',
-      cuentaId: cuentaId || cuentas[0]?.id || 'efectivo',
-    });
+    setGuardando(true);
+    try {
+      let comprobanteGuardado = null;
+      if (tipo === 'gasto' && comprobanteUri) {
+        const directorio = new Directory(Paths.document, 'comprobantes');
+        if (!directorio.exists) directorio.create();
 
-    setMonto('');
-    setDescripcion('');
-    setMostrarCrearCategoria(false);
-    setNuevaCategoriaNombre('');
+        const nombreArchivo = `comprobante-${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2, 8)}.jpg`;
+        const archivoDestino = new File(directorio, nombreArchivo);
+        await new File(comprobanteUri).copy(archivoDestino);
+        comprobanteGuardado = archivoDestino.uri;
+      }
 
-    Alert.alert('¡Guardado!', 'El movimiento se registró correctamente.');
-    if (navigation?.navigate) {
-      navigation.navigate('Inicio');
+      agregarMovimiento({
+        tipo,
+        monto: montoNumerico,
+        descripcion: descripcion.trim(),
+        categoria: categoria || 'Otros',
+        cuentaId: cuentaId || cuentas[0]?.id || 'efectivo',
+        comprobanteUri: comprobanteGuardado,
+      });
+
+      setMonto('');
+      setDescripcion('');
+      setComprobanteUri(null);
+      setMostrarCrearCategoria(false);
+      setNuevaCategoriaNombre('');
+
+      Alert.alert('¡Guardado!', 'El movimiento se registró correctamente.');
+      if (navigation?.navigate) {
+        navigation.navigate('Inicio');
+      }
+    } catch (error) {
+      Alert.alert(
+        'No se pudo guardar',
+        error?.message || 'Ocurrió un error al guardar el movimiento.'
+      );
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -233,7 +319,7 @@ export default function AgregarScreen({ navigation }) {
     if (esCuentaEfectivo(cuenta)) {
       return (
         <View style={styles.efectivoIconBox}>
-          <Ionicons name="cash-outline" size={22} color="#10B981" />
+          <Ionicons name="cash-outline" size={22} color="#20B883" />
         </View>
       );
     }
@@ -242,7 +328,7 @@ export default function AgregarScreen({ navigation }) {
       <EntidadLogo
         logo={cuenta.logo}
         nombre={cuenta.nombre || ''}
-        color={cuenta.color || '#334155'}
+        color={cuenta.color || '#287DE1'}
         size={40}
       />
     );
@@ -262,7 +348,7 @@ export default function AgregarScreen({ navigation }) {
             <Ionicons
               name="arrow-down-circle-outline"
               size={20}
-              color={tipo === 'gasto' ? '#0F172A' : '#94A3B8'}
+              color={tipo === 'gasto' ? '#F4F7FA' : '#748198'}
             />
             <Text style={[styles.typeText, tipo === 'gasto' && styles.typeTextActive]}>
               Gasto
@@ -276,7 +362,7 @@ export default function AgregarScreen({ navigation }) {
             <Ionicons
               name="arrow-up-circle-outline"
               size={20}
-              color={tipo === 'ingreso' ? '#0F172A' : '#94A3B8'}
+              color={tipo === 'ingreso' ? '#F4F7FA' : '#748198'}
             />
             <Text style={[styles.typeText, tipo === 'ingreso' && styles.typeTextActive]}>
               Ingreso
@@ -289,7 +375,7 @@ export default function AgregarScreen({ navigation }) {
         <TextInput
           style={styles.amountInput}
           placeholder="Ej: 50000"
-          placeholderTextColor="#64748B"
+          placeholderTextColor="#8693A5"
           keyboardType="numeric"
           value={monto}
           onChangeText={setMonto}
@@ -300,15 +386,40 @@ export default function AgregarScreen({ navigation }) {
         <TextInput
           style={styles.input}
           placeholder={tipo === 'gasto' ? 'Ej: Almuerzo, combustible...' : 'Ej: Pago de sueldo...'}
-          placeholderTextColor="#64748B"
+          placeholderTextColor="#8693A5"
           value={descripcion}
           onChangeText={setDescripcion}
         />
 
+        {tipo === 'gasto' && (
+          <View style={styles.receiptSection}>
+            <Text style={styles.label}>Comprobante (opcional)</Text>
+            {comprobanteUri ? (
+              <View style={styles.receiptPreview}>
+                <Image source={{ uri: comprobanteUri }} style={styles.receiptImage} />
+                <Text style={styles.receiptCaption}>Foto lista para guardar</Text>
+                <Pressable
+                  accessibilityLabel="Quitar comprobante"
+                  onPress={() => setComprobanteUri(null)}
+                  hitSlop={8}
+                  style={styles.removeReceiptButton}
+                >
+                  <Ionicons name="close-circle" size={22} color="#E8756F" />
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable style={styles.cameraButton} onPress={abrirCamara}>
+                <Ionicons name="camera-outline" size={20} color="#287DE1" />
+                <Text style={styles.cameraButtonText}>Tomar foto del comprobante</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
         {/* Categorías */}
         <View style={styles.categoryHeaderRow}>
           <Text style={styles.label}>Categoría</Text>
-          <Text style={styles.categoryHint}>Tocá "Otros" para crear · × para borrar</Text>
+          <Text style={styles.categoryHint}>Tocá Otros para crear · × para borrar</Text>
         </View>
 
         <View style={styles.chipsWrap}>
@@ -339,7 +450,7 @@ export default function AgregarScreen({ navigation }) {
                     <Ionicons
                       name="close"
                       size={14}
-                      color={activa ? '#0F172A' : '#F87171'}
+                      color={activa ? '#F4F7FA' : '#E8756F'}
                     />
                   </Pressable>
                 )}
@@ -356,13 +467,13 @@ export default function AgregarScreen({ navigation }) {
               <TextInput
                 style={styles.newCategoryInput}
                 placeholder="Ej: Gimnasio, Viáticos, Alquiler..."
-                placeholderTextColor="#64748B"
+                placeholderTextColor="#8693A5"
                 value={nuevaCategoriaNombre}
                 onChangeText={setNuevaCategoriaNombre}
                 onSubmitEditing={handleCrearCategoria}
               />
               <Pressable style={styles.addCatBtn} onPress={handleCrearCategoria}>
-                <Ionicons name="checkmark" size={18} color="#0F172A" />
+                <Ionicons name="checkmark" size={18} color="#1D2D45" />
                 <Text style={styles.addCatBtnText}>Crear</Text>
               </Pressable>
             </View>
@@ -390,43 +501,95 @@ export default function AgregarScreen({ navigation }) {
                     {c.alias || (esEfectivo ? 'Billetera' : 'Cuenta principal')}
                   </Text>
                 </View>
-                {activa && <Ionicons name="checkmark-circle" size={20} color="#38BDF8" />}
+                {activa && <Ionicons name="checkmark-circle" size={20} color="#287DE1" />}
               </Pressable>
             );
           })}
         </View>
 
         {/* Botón Guardar */}
-        <Pressable style={styles.saveBtn} onPress={handleGuardar}>
-          <Text style={styles.saveBtnText}>
-            Guardar {tipo === 'gasto' ? 'Gasto' : 'Ingreso'}
-          </Text>
+        <Pressable
+          style={[styles.saveBtn, guardando && styles.saveBtnDisabled]}
+          onPress={handleGuardar}
+          disabled={guardando}
+        >
+          {guardando ? (
+            <ActivityIndicator color="#1D2D45" />
+          ) : (
+            <Text style={styles.saveBtnText}>
+              Guardar {tipo === 'gasto' ? 'Gasto' : 'Ingreso'}
+            </Text>
+          )}
         </Pressable>
       </ScrollView>
+
+      <Modal
+        visible={camaraVisible}
+        animationType="slide"
+        onRequestClose={() => setCamaraVisible(false)}
+      >
+        <View style={styles.cameraModal}>
+          <CameraView
+            ref={camaraRef}
+            style={styles.cameraPreview}
+            facing="back"
+            onCameraReady={() => setCamaraLista(true)}
+            onMountError={({ message }) => {
+              setCamaraVisible(false);
+              Alert.alert('Cámara no disponible', message);
+            }}
+          />
+          <View style={styles.cameraControls}>
+            <Pressable
+              style={styles.cameraCancelButton}
+              onPress={() => setCamaraVisible(false)}
+              accessibilityLabel="Cerrar cámara"
+            >
+              <Ionicons name="close" size={28} color="#FFFFFF" />
+            </Pressable>
+            <Pressable
+              style={[
+                styles.shutterButton,
+                (!camaraLista || capturando) && styles.shutterButtonDisabled,
+              ]}
+              onPress={tomarFoto}
+              disabled={!camaraLista || capturando}
+              accessibilityLabel="Tomar foto"
+            >
+              {capturando ? (
+                <ActivityIndicator color="#1D2D45" />
+              ) : (
+                <Ionicons name="camera" size={28} color="#1D2D45" />
+              )}
+            </Pressable>
+            <View style={styles.cameraControlSpacer} />
+          </View>
+        </View>
+      </Modal>
     </AppLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700', color: '#F8FAFC', marginTop: 10, marginBottom: 16 },
-  typeRow: { flexDirection: 'row', gap: 10, marginBottom: 18 },
+  title: { fontSize: 26, fontWeight: '800', color: '#1D2D45', marginTop: 16, marginBottom: 20 },
+  typeRow: { flexDirection: 'row', gap: 12, marginBottom: 22 },
   typeBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: '#1E293B',
+    paddingVertical: 14,
+    borderRadius: 15,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
   },
-  typeBtnGasto: { backgroundColor: '#F87171', borderColor: '#F87171' },
-  typeBtnIngreso: { backgroundColor: '#10B981', borderColor: '#10B981' },
-  typeText: { color: '#94A3B8', fontWeight: '700', fontSize: 15 },
-  typeTextActive: { color: '#0F172A' },
-  label: { color: '#CBD5E1', fontSize: 14, fontWeight: '600', marginBottom: 8, marginTop: 6 },
+  typeBtnGasto: { backgroundColor: '#E8756F', borderColor: '#E8756F' },
+  typeBtnIngreso: { backgroundColor: '#20B883', borderColor: '#20B883' },
+  typeText: { color: '#748198', fontWeight: '700', fontSize: 15 },
+  typeTextActive: { color: '#1D2D45' },
+  label: { color: '#53647A', fontSize: 14, fontWeight: '600', marginBottom: 8, marginTop: 6 },
   categoryHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -434,44 +597,44 @@ const styles = StyleSheet.create({
     marginTop: 6,
     marginBottom: 8,
   },
-  categoryHint: { color: '#64748B', fontSize: 11 },
+  categoryHint: { color: '#8693A5', fontSize: 11 },
   amountInput: {
-    backgroundColor: '#1E293B',
-    color: '#38BDF8',
-    fontSize: 24,
+    backgroundColor: '#FFFFFF',
+    color: '#287DE1',
+    fontSize: 27,
     fontWeight: '700',
-    borderRadius: 12,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#E3EAF1',
+  },
+  input: {
+    backgroundColor: '#FFFFFF',
+    color: '#1D2D45',
+    borderRadius: 14,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#334155',
-  },
-  input: {
-    backgroundColor: '#1E293B',
-    color: '#F8FAFC',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
   },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 20,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
     overflow: 'hidden',
   },
-  chipActive: { backgroundColor: '#38BDF8', borderColor: '#38BDF8' },
+  chipActive: { backgroundColor: '#287DE1', borderColor: '#287DE1' },
   chipPressArea: {
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  chipText: { color: '#CBD5E1', fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#0F172A' },
+  chipText: { color: '#53647A', fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: '#1D2D45' },
   chipDeleteBtn: {
     paddingRight: 10,
     paddingLeft: 2,
@@ -480,16 +643,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   newCategoryBox: {
-    backgroundColor: '#1E293B',
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 12,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#38BDF866',
+    borderColor: '#DCEBFF',
     gap: 8,
   },
   newCategoryTitle: {
-    color: '#E2E8F0',
+    color: '#34445B',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -500,56 +663,115 @@ const styles = StyleSheet.create({
   },
   newCategoryInput: {
     flex: 1,
-    backgroundColor: '#0F172A',
-    color: '#F8FAFC',
+    backgroundColor: '#F4F7FA',
+    color: '#1D2D45',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
     fontSize: 13,
   },
   addCatBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#10B981',
+    backgroundColor: '#20B883',
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 10,
   },
   addCatBtnText: {
-    color: '#0F172A',
+    color: '#1D2D45',
     fontWeight: '700',
     fontSize: 13,
   },
   accountOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
-    padding: 12,
-    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    padding: 14,
+    borderRadius: 15,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E3EAF1',
   },
-  accountOptionActive: { borderColor: '#38BDF8' },
+  accountOptionActive: { borderColor: '#287DE1' },
+  receiptSection: { marginBottom: 8 },
+  cameraButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E3EAF1',
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 12,
+  },
+  cameraButtonText: { color: '#53647A', fontSize: 14, fontWeight: '600' },
+  receiptPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 9,
+    marginBottom: 12,
+  },
+  receiptImage: { width: 52, height: 52, borderRadius: 8 },
+  receiptCaption: { flex: 1, color: '#53647A', fontSize: 13 },
+  removeReceiptButton: { padding: 4 },
+  cameraModal: { flex: 1, backgroundColor: '#000000' },
+  cameraPreview: { flex: 1 },
+  cameraControls: {
+    position: 'absolute',
+    bottom: 36,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 32,
+  },
+  cameraCancelButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shutterButton: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: '#287DE1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+  },
+  shutterButtonDisabled: { opacity: 0.55 },
+  cameraControlSpacer: { width: 52, height: 52 },
   efectivoIconBox: {
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    backgroundColor: 'rgba(32, 184, 131, 0.10)',
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderColor: 'rgba(32, 184, 131, 0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  accountName: { color: '#F8FAFC', fontSize: 14, fontWeight: '600' },
-  accountAlias: { color: '#94A3B8', fontSize: 12 },
+  accountName: { color: '#1D2D45', fontSize: 14, fontWeight: '600' },
+  accountAlias: { color: '#748198', fontSize: 12 },
   saveBtn: {
-    backgroundColor: '#38BDF8',
-    padding: 15,
-    borderRadius: 12,
+    backgroundColor: '#287DE1',
+    paddingVertical: 17,
+    borderRadius: 16,
     alignItems: 'center',
+    marginTop: 4,
+    marginBottom: 12,
   },
-  saveBtnText: { color: '#0F172A', fontSize: 16, fontWeight: '700' },
+  saveBtnText: { color: '#1D2D45', fontSize: 16, fontWeight: '700' },
 });
